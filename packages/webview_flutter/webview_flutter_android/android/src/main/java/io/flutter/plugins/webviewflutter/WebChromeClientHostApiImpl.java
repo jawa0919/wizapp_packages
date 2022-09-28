@@ -4,8 +4,10 @@
 
 package io.flutter.plugins.webviewflutter;
 
+import android.net.Uri;
 import android.os.Build;
 import android.os.Message;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -123,6 +125,13 @@ public class WebChromeClientHostApiImpl implements WebChromeClientHostApi {
         flutterApi.dispose(this, reply -> {});
       }
       flutterApi = null;
+    }
+
+    @Override
+    public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
+//      return super.onShowFileChooser(webView, filePathCallback, fileChooserParams);
+      // FIXME: 2022/5/20 Add fileChooser
+      return WebViewFlutterPlugin.fileChooser.onShowFileChooser(webView, filePathCallback, fileChooserParams);
     }
   }
 
