@@ -30,6 +30,7 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
+import android.widget.RemoteViews;
 
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
@@ -225,7 +226,11 @@ public class FlutterLocalNotificationsPlugin
         PendingIntent.getActivity(context, notificationDetails.id, intent, flags);
     DefaultStyleInformation defaultStyleInformation =
         (DefaultStyleInformation) notificationDetails.styleInformation;
-    NotificationCompat.Builder builder =
+
+    Boolean isPrChannel = notificationDetails.channelId.contains("pr_notify._channelId");
+    Boolean isCustom = notificationDetails.ticker!=null && notificationDetails.ticker.contains("fireCustom");
+
+    NotificationCompat.Builder builder = isPrChannel && isCustom ? createPrCustomBuilder(context, notificationDetails, pendingIntent) :
         new NotificationCompat.Builder(context, notificationDetails.channelId)
             .setContentTitle(
                 defaultStyleInformation.htmlFormatTitle
@@ -1101,6 +1106,8 @@ public class FlutterLocalNotificationsPlugin
         notificationChannel.setLightColor(notificationChannelDetails.ledColor);
       }
       notificationChannel.setShowBadge(BooleanUtils.getValue(notificationChannelDetails.showBadge));
+      Boolean isPrChannel = notificationChannelDetails.id.contains("pr_notify._channelId");
+      if (isPrChannel) notificationChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
       notificationManager.createNotificationChannel(notificationChannel);
     }
   }
@@ -1963,5 +1970,25 @@ public class FlutterLocalNotificationsPlugin
   private void areNotificationsEnabled(Result result) {
     NotificationManagerCompat notificationManager = getNotificationManager(applicationContext);
     result.success(notificationManager.areNotificationsEnabled());
+  }
+
+  protected static NotificationCompat.Builder createPrCustomBuilder(Context context, NotificationDetails notificationDetails, PendingIntent pendingIntent) {
+    String[] text = notificationDetails.body.split("\n");
+    boolean isAlarm = notificationDetails.ticker!=null && notificationDetails.ticker.contains("Alarm");
+    RemoteViews remoteViews = new RemoteViews(context.getPackageName(), isAlarm ? R.layout.notification_alarm : R.layout.notification_over);
+    remoteViews.setTextViewText(R.id.tv, notificationDetails.title);
+    remoteViews.setTextViewText(R.id.tv1, text[0] + "\n" + text[1]);
+    remoteViews.setTextViewText(R.id.tv2, text[2] + "\n" + text[3]);
+    remoteViews.setTextViewText(R.id.tv3, text[4] + "\n" + text[5]);
+
+    return new NotificationCompat.Builder(context, notificationDetails.channelId)
+            .setTicker(notificationDetails.ticker)
+            .setCustomContentView(remoteViews)
+            .setCustomBigContentView(remoteViews)
+            .setAutoCancel(BooleanUtils.getValue(notificationDetails.autoCancel))
+            .setContentIntent(pendingIntent)
+            .setPriority(notificationDetails.priority)
+            .setOngoing(BooleanUtils.getValue(notificationDetails.ongoing))
+            .setOnlyAlertOnce(BooleanUtils.getValue(notificationDetails.onlyAlertOnce));
   }
 }
